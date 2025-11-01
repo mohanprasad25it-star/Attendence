@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Period-wise Attendance Register</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .date-time-display {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .info-badge {
+            font-size: 1.1em;
+            background: rgba(255,255,255,0.2);
+            padding: 10px 20px;
+            border-radius: 25px;
+            backdrop-filter: blur(10px);
+        }
+
+        .current-period {
+            background: #28a745;
+            font-weight: bold;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.4em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .period-selector {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .period-btn {
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        .period-btn:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+
+        .period-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+            font-weight: bold;
+        }
+
+        .period-btn.current {
+            border-color: #28a745;
+            border-width: 3px;
+        }
+
+        .period-number {
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .period-time {
+            font-size: 0.85em;
+            opacity: 0.8;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .btn-success {
+            background: #28a745;
+        }
+
+        .btn-warning {
+            background: #ffc107;
+            color: #000;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+        }
+
+        .btn-info {
+            background: #17a2b8;
+        }
+
+        .attendance-grid {
+            overflow-x: auto;
+        }
+
+        .attendance-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        .attendance-table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 8px;
+            text-align: left;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .attendance-table th.period-header {
+            text-align: center;
+            min-width: 60px;
+        }
+
+        .attendance-table td {
+            padding: 12px 8px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .attendance-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .student-name-cell {
+            font-weight: 600;
+            color: #667eea;
+            min-width: 150px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .student-name-cell:hover {
+            color: #764ba2;
+            text-decoration: underline;
+        }
+
+        .attendance-cell {
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .attendance-mark {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            line-height: 40px;
+            border-radius: 50%;
+            font-weight: bold;
+            font-size: 0.85em;
+            transition: all 0.3s;
+        }
+
+        .attendance-mark.present {
+            background: #28a745;
+            color: white;
+        }
+
+        .attendance-mark.absent {
+            background: #dc3545;
+            color: white;
+        }
+
+        .attendance-mark.od {
+            background: #ffc107;
+            color: #000;
+        }
+
+        .attendance-mark.leave {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .attendance-mark.late {
+            background: #fd7e14;
+            color: white;
+        }
+
+        .attendance-mark.halfday {
+            background: #6f42c1;
+            color: white;
+        }
+
+        .attendance-mark:hover {
+            transform: scale(1.15);
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-box .number {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-box .label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .message {
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .message.show {
+            display: block;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .search-box {
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        .search-box input {
+            padding-left: 40px;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+        }
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal.show {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 900px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            animation: slideUp 0.3s;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px 15px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            border: none;
+            color: white;
+        }
+
+        .close-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            font-size: 2em;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .close-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: rotate(90deg);
+        }
+
+        .modal-body {
+            padding: 30px;
+        }
+
+        .student-info-section {
+            margin-bottom: 30px;
+        }
+
+        .student-info-section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .info-item {
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .info-label {
+            font-size: 0.85em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .attendance-calendar {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .calendar-period {
+            text-align: center;
+            padding: 10px;
+            border-radius: 8px;
+            background: #f8f9fa;
+        }
+
+        .calendar-period .period-label {
+            font-size: 0.85em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .calendar-period .period-status {
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .attendance-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            color: white;
+        }
+
+        .stat-card.present-card {
+            background: #28a745;
+        }
+
+        .stat-card.absent-card {
+            background: #dc3545;
+        }
+
+        .stat-card.other-card {
+            background: #6c757d;
+        }
+
+        .stat-card .stat-number {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-card .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 Period-wise Attendance Register</h1>
+            <div class="date-time-display">
+                <div class="info-badge" id="dateDisplay">Loading...</div>
+                <div class="info-badge" id="timeDisplay">Loading...</div>
+                <div class="info-badge current-period" id="currentPeriodDisplay">Loading...</div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <!-- Left Sidebar - Controls -->
+            <div>
+                <div class="card">
+                    <h2>⏰ Select Period</h2>
+                    <div class="period-selector" id="periodSelector"></div>
+                </div>
+
+                <div class="card" style="margin-top: 20px;">
+                    <h2>✓ Mark Attendance</h2>
+                    <div id="markMessage" class="message"></div>
+                    
+                    <div class="input-group">
+                        <label for="periodSelect">Period</label>
+                        <select id="periodSelect"></select>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="studentName">Student Name</label>
+                        <input 
+                            type="text" 
+                            id="studentName" 
+                            placeholder="Enter student name..."
+                            autocomplete="off"
+                            list="studentSuggestions"
+                        >
+                        <datalist id="studentSuggestions"></datalist>
+                    </div>
+
+                    <button class="btn btn-success" onclick="markAttendance('P')">✓ Present</button>
+                    <button class="btn btn-danger" onclick="markAttendance('A')">✗ Absent</button>
+                    <button class="btn btn-warning" onclick="markAttendance('OD')">📋 On Duty</button>
+                    <button class="btn btn-info" onclick="markAttendance('L')">🏥 Leave</button>
+                    <button class="btn" style="background: #fd7e14;" onclick="markAttendance('LT')">⏰ Late</button>
+                    <button class="btn" style="background: #6f42c1;" onclick="markAttendance('HD')">⌛ Half Day</button>
+
+                    <div class="quick-actions" style="margin-top: 20px;">
+                        <button class="btn btn-success" onclick="markAllPresentForPeriod()">All Present</button>
+                        <button class="btn btn-secondary" onclick="resetPeriod()">Reset Period</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side - Attendance Grid -->
+            <div class="card">
+                <h2>📊 Attendance Sheet</h2>
+                
+                <div class="stats-row">
+                    <div class="stat-box">
+                        <div class="number" id="totalStudents">0</div>
+                        <div class="label">Total Students</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="number" id="todayPresent">0</div>
+                        <div class="label">Today Present</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="number" id="currentPeriodPresent">0</div>
+                        <div class="label">Current Period</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="number" id="attendancePercent">0%</div>
+                        <div class="label">Attendance %</div>
+                    </div>
+                </div>
+
+                <div class="legend">
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #28a745;"></span>
+                        <span>P - Present</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #dc3545;"></span>
+                        <span>A - Absent</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #ffc107;"></span>
+                        <span>OD - On Duty</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #17a2b8;"></span>
+                        <span>L - Leave</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #fd7e14;"></span>
+                        <span>LT - Late</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #6f42c1;"></span>
+                        <span>HD - Half Day</span>
+                    </div>
+                </div>
+
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input 
+                        type="text" 
+                        id="searchStudent" 
+                        placeholder="Search students..."
+                        oninput="filterTable()"
+                    >
+                </div>
+
+                <div class="attendance-grid">
+                    <table class="attendance-table" id="attendanceTable">
+                        <thead>
+                            <tr>
+                                <th class="student-name-cell">Student Name (Click for Details)</th>
+                                <th class="period-header">P1</th>
+                                <th class="period-header">P2</th>
+                                <th class="period-header">P3</th>
+                                <th class="period-header">P4</th>
+                                <th class="period-header">P5</th>
+                                <th class="period-header">P6</th>
+                                <th class="period-header">P7</th>
+                                <th class="period-header">P8</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendanceTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Student Detail Modal -->
+    <div id="studentModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalStudentName">Student Details</h2>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="student-info-section">
+                    <h3>📋 Basic Information</h3>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <div class="info-label">Student Name</div>
+                            <div class="info-value" id="modalName">-</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Roll Number</div>
+                            <div class="info-value" id="modalRoll">-</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Class</div>
+                            <div class="info-value" id="modalClass">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="student-info-section">
+                    <h3>📊 Today's Attendance Summary</h3>
+                    <div class="attendance-stats-grid">
+                        <div class="stat-card present-card">
+                            <div class="stat-number" id="modalPresentCount">0</div>
+                            <div class="stat-label">Present Periods</div>
+                        </div>
+                        <div class="stat-card absent-card">
+                            <div class="stat-number" id="modalAbsentCount">0</div>
+                            <div class="stat-label">Absent Periods</div>
+                        </div>
+                        <div class="stat-card other-card">
+                            <div class="stat-number" id="modalOtherCount">0</div>
+                            <div class="stat-label">Other (OD/L/LT/HD)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="student-info-section">
+                    <h3>🗓️ Today's Period-wise Attendance</h3>
+                    <div class="attendance-calendar" id="modalAttendanceCalendar"></div>
+                </div>
+
+                <div class="student-info-section">
+                    <h3>📈 Overall Statistics</h3>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <div class="info-label">Total Days</div>
+                            <div class="info-value" id="modalTotalDays">1</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Days Present</div>
+                            <div class="info-value" id="modalDaysPresent">0</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Attendance %</div>
+                            <div class="info-value" id="modalAttendancePercent">0%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Period timings configuration
+        const PERIODS = [
+            { number: 1, name: "Period 1", startTime: "08:00", endTime: "08:45" },
+            { number: 2, name: "Period 2", startTime: "09:00", endTime: "09:45" },
+            { number: 3, name: "Period 3", startTime: "09:45", endTime: "10:30" },
+            { number: 4, name: "Period 4", startTime: "10:30", endTime: "11:15" },
+            { number: 5, name: "Period 5", startTime: "12:00", endTime: "12:45" },
+            { number: 6, name: "Period 6", startTime: "12:45", endTime: "01:30" },
+            { number: 7, name: "Period 7", startTime: "01:30", endTime: "02:15" },
+            { number: 8, name: "Period 8", startTime: "02:30", endTime: "03:15" }
+        ];
+
+        // Sample students data
+        let students = [
+            { name: "MOHAN PRASAD D", roll: "101", class: "IT-A", attendance: Array(8).fill("A") },
+            { name: "DHARMA R", roll: "102", class: "IT-A", attendance: Array(8).fill("A") },
+            { name: "AAKASH KUMAR P", roll: "103", class: "IT-A", attendance: Array(8).fill("A") },
+            { name: "AISHWARYA B", roll: "104", class: "IT-A", attendance: Array(8).fill("A") },
+            { name: "MOHAMED MUBARISH M Y", roll: "105", class: "IT-A", attendance: Array(8).fill("A") },
+            { name: "DHARSHINI R S", roll: "106", class: "IT-A", attendance: Array(8).fill("A") },
+            { name: "BOOVISH R", roll: "107", class: "IT-A", attendance: Array(8).fill("A") },
+            { name: "BOOVIKA R", roll: "108", class: "IT-A", attendance: Array(8).fill("A") },
+            { name: "LALITH ADITHYA ", roll: "109", class: "IT-A", attendance: Array(8).fill("A") },
+            { name: "DHARSHINI S D", roll: "110", class: "IT-A", attendance: Array(8).fill("A") },
+            { name: "KAVIN KUMAR", roll: "111", class: "IT-A", attendance: Array(8).fill("A") },
+            { name: "KALAIVANI V", roll: "112", class: "IT-A", attendance: Array(8).fill("A") }
+        ];
+
+        let selectedPeriod = 1;
+        let currentPeriod = 1;
+        const STATUS_CYCLE = ['A', 'P', 'OD', 'L', 'LT', 'HD'];
+
+        function init() {
+            updateDateTime();
+            setInterval(updateDateTime, 1000);
+            createPeriodSelector();
+            populatePeriodDropdown();
+            populateSuggestions();
+            renderAttendanceTable();
+            updateStats();
+            updateCurrentPeriod();
+            setInterval(updateCurrentPeriod, 60000);
+        }
+
+        function updateDateTime() {
+            const now = new Date();
+            const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('dateDisplay').textContent = now.toLocaleDateString('en-IN', dateOptions);
+            document.getElementById('timeDisplay').textContent = now.toLocaleTimeString('en-IN');
+        }
+
+        function updateCurrentPeriod() {
+            const now = new Date();
+            const currentTime = now.getHours() * 60 + now.getMinutes();
+
+            for (let i = 0; i < PERIODS.length; i++) {
+                const period = PERIODS[i];
+                const [startHour, startMin] = period.startTime.split(':').map(Number);
+                const [endHour, endMin] = period.endTime.split(':').map(Number);
+                const startMinutes = startHour * 60 + startMin;
+                const endMinutes = endHour * 60 + endMin;
+
+                if (currentTime >= startMinutes && currentTime < endMinutes) {
+                    currentPeriod = period.number;
+                    document.getElementById('currentPeriodDisplay').textContent = 
+                        `Current: ${period.name} (${period.startTime} - ${period.endTime})`;
+                    updatePeriodButtons();
+                    return;
+                }
+            }
+
+            document.getElementById('currentPeriodDisplay').textContent = 'No Active Period';
+        }
+
+        function createPeriodSelector() {
+            const container = document.getElementById('periodSelector');
+            container.innerHTML = PERIODS.map(period => `
+                <div class="period-btn ${period.number === selectedPeriod ? 'active' : ''} ${period.number === currentPeriod ? 'current' : ''}" 
+                     onclick="selectPeriod(${period.number})">
+                    <div class="period-number">P${period.number}</div>
+                    <div class="period-time">${period.startTime}-${period.endTime}</div>
+                </div>
+            `).join('');
+        }
+
+        function updatePeriodButtons() {
+            const buttons = document.querySelectorAll('.period-btn');
+            buttons.forEach((btn, index) => {
+                btn.classList.toggle('current', PERIODS[index].number === currentPeriod);
+            });
+        }
+
+        function populatePeriodDropdown() {
+            const select = document.getElementById('periodSelect');
+            select.innerHTML = PERIODS.map(p => 
+                `<option value="${p.number}" ${p.number === selectedPeriod ? 'selected' : ''}>
+                    ${p.name} (${p.startTime} - ${p.endTime})
+                </option>`
+            ).join('');
+        }
+
+        function selectPeriod(periodNumber) {
+            selectedPeriod = periodNumber;
+            document.getElementById('periodSelect').value = periodNumber;
+            createPeriodSelector();
+            updateStats();
+        }
+
+        function populateSuggestions() {
+            const datalist = document.getElementById('studentSuggestions');
+            datalist.innerHTML = students.map(s => `<option value="${s.name}">`).join('');
+        }
+
+        function getStatusClass(status) {
+            const statusMap = {
+                'P': 'present',
+                'A': 'absent',
+                'OD': 'od',
+                'L': 'leave',
+                'LT': 'late',
+                'HD': 'halfday'
+            };
+            return statusMap[status] || 'absent';
+        }
+
+        function renderAttendanceTable() {
+            const tbody = document.getElementById('attendanceTableBody');
+            tbody.innerHTML = students.map((student, idx) => `
+                <tr>
+                    <td class="student-name-cell" onclick="openStudentModal(${idx})">
+                        ${student.name}
+                    </td>
+                    ${student.attendance.map((status, periodIdx) => `
+                        <td class="attendance-cell" onclick="toggleAttendance(${idx}, ${periodIdx})">
+                            <span class="attendance-mark ${getStatusClass(status)}">
+                                ${status}
+                            </span>
+                        </td>
+                    `).join('')}
+                </tr>
+            `).join('');
+        }
+
+        function toggleAttendance(studentIdx, periodIdx) {
+            const currentStatus = students[studentIdx].attendance[periodIdx];
+            const currentIndex = STATUS_CYCLE.indexOf(currentStatus);
+            const nextIndex = (currentIndex + 1) % STATUS_CYCLE.length;
+            students[studentIdx].attendance[periodIdx] = STATUS_CYCLE[nextIndex];
+            renderAttendanceTable();
+            updateStats();
+        }
+
+        function markAttendance(status) {
+            const nameInput = document.getElementById('studentName');
+            const name = nameInput.value.trim();
+            const period = parseInt(document.getElementById('periodSelect').value);
+
+            if (!name) {
+                showMessage('Please enter a student name', 'error');
+                return;
+            }
+
+            const studentIdx = students.findIndex(s => 
+                s.name.toLowerCase() === name.toLowerCase()
+            );
+
+            if (studentIdx !== -1) {
+                const student = students[studentIdx];
+                const statusNames = {
+                    'P': 'Present',
+                    'A': 'Absent',
+                    'OD': 'On Duty',
+                    'L': 'Leave',
+                    'LT': 'Late',
+                    'HD': 'Half Day'
+                };
+                
+                student.attendance[period - 1] = status;
+                showMessage(`✓ ${student.name} marked ${statusNames[status]} for Period ${period}`, 'success');
+                nameInput.value = '';
+                renderAttendanceTable();
+                updateStats();
+            } else {
+                showMessage('Student not found', 'error');
+            }
+        }
+
+        function clearInput() {
+            document.getElementById('studentName').value = '';
+            document.getElementById('markMessage').classList.remove('show');
+        }
+
+        function markAllPresentForPeriod() {
+            const period = parseInt(document.getElementById('periodSelect').value);
+            students.forEach(s => s.attendance[period - 1] = 'P');
+            showMessage(`All students marked present for Period ${period}`, 'success');
+            renderAttendanceTable();
+            updateStats();
+        }
+
+        function resetPeriod() {
+            const period = parseInt(document.getElementById('periodSelect').value);
+            if (confirm(`Reset attendance for Period ${period}?`)) {
+                students.forEach(s => s.attendance[period - 1] = 'A');
+                showMessage(`Period ${period} attendance reset`, 'success');
+                renderAttendanceTable();
+                updateStats();
+            }
+        }
+
+        function updateStats() {
+            const period = selectedPeriod - 1;
+            const total = students.length;
+            const currentPeriodPresent = students.filter(s => 
+                s.attendance[period] === 'P' || s.attendance[period] === 'OD'
+            ).length;
+            
+            let todayPresentCount = 0;
+            students.forEach(s => {
+                if (s.attendance.some(a => a === 'P' || a === 'OD')) {
+                    todayPresentCount++;
+                }
+            });
+
+            const percentage = total > 0 ? Math.round((currentPeriodPresent / total) * 100) : 0;
+
+            document.getElementById('totalStudents').textContent = total;
+            document.getElementById('todayPresent').textContent = todayPresentCount;
+            document.getElementById('currentPeriodPresent').textContent = currentPeriodPresent;
+            document.getElementById('attendancePercent').textContent = percentage + '%';
+        }
+
+        function filterTable() {
+            const search = document.getElementById('searchStudent').value.toLowerCase();
+            const rows = document.querySelectorAll('#attendanceTableBody tr');
+            
+            rows.forEach(row => {
+                const name = row.querySelector('.student-name-cell').textContent.toLowerCase();
+                row.style.display = name.includes(search) ? '' : 'none';
+            });
+        }
+
+        function showMessage(text, type) {
+            const msgElement = document.getElementById('markMessage');
+            msgElement.textContent = text;
+            msgElement.className = `message ${type} show`;
+            
+            setTimeout(() => {
+                msgElement.classList.remove('show');
+            }, 3000);
+        }
+
+        // Modal Functions
+        function openStudentModal(studentIdx) {
+            const student = students[studentIdx];
+            const modal = document.getElementById('studentModal');
+            
+            // Set basic info
+            document.getElementById('modalStudentName').textContent = `${student.name}'s Details`;
+            document.getElementById('modalName').textContent = student.name;
+            document.getElementById('modalRoll').textContent = student.roll;
+            document.getElementById('modalClass').textContent = student.class;
+            
+            // Calculate attendance stats
+            let presentCount = 0;
+            let absentCount = 0;
+            let otherCount = 0;
+            
+            student.attendance.forEach(status => {
+                if (status === 'P') presentCount++;
+                else if (status === 'A') absentCount++;
+                else otherCount++;
+            });
+            
+            document.getElementById('modalPresentCount').textContent = presentCount;
+            document.getElementById('modalAbsentCount').textContent = absentCount;
+            document.getElementById('modalOtherCount').textContent = otherCount;
+            
+            // Render period-wise attendance
+            const calendar = document.getElementById('modalAttendanceCalendar');
+            calendar.innerHTML = student.attendance.map((status, idx) => `
+                <div class="calendar-period">
+                    <div class="period-label">Period ${idx + 1}</div>
+                    <div class="period-status" style="color: ${getStatusColor(status)}">
+                        ${status}
+                    </div>
+                </div>
+            `).join('');
+            
+            // Calculate overall statistics (for demo, using today's data)
+            const totalPeriods = 8;
+            const attendedPeriods = presentCount + otherCount;
+            const overallPercent = Math.round((attendedPeriods / totalPeriods) * 100);
+            
+            document.getElementById('modalTotalDays').textContent = '1 (Today)';
+            document.getElementById('modalDaysPresent').textContent = attendedPeriods > 0 ? '1' : '0';
+            document.getElementById('modalAttendancePercent').textContent = overallPercent + '%';
+            
+            // Show modal
+            modal.classList.add('show');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('studentModal');
+            modal.classList.remove('show');
+        }
+
+        function getStatusColor(status) {
+            const colorMap = {
+                'P': '#28a745',
+                'A': '#dc3545',
+                'OD': '#ffc107',
+                'L': '#17a2b8',
+                'LT': '#fd7e14',
+                'HD': '#6f42c1'
+            };
+            return colorMap[status] || '#6c757d';
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('studentModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+
+        // Handle Enter key
+        document.getElementById('studentName').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                markAttendance('P');
+            }
+        });
+
+        // Sync period select with period buttons
+        document.getElementById('periodSelect').addEventListener('change', function(e) {
+            selectPeriod(parseInt(e.target.value));
+        });
+
+        // Initialize
+        init();
+    </script>
+</body>
+</html>
